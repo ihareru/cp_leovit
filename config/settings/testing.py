@@ -32,3 +32,22 @@ PASSWORD_RESET_RATE_LIMIT_RETENTION_HOURS = 24
 PASSWORD_RESET_CLEANUP_BATCH_SIZE = 1000
 
 ACTIVESYNC_SAVE_IN_SENT = False
+
+# ============================================================
+# Email notification tests
+# ============================================================
+
+PORTAL_BASE_URL = "https://portal.example.com"
+
+EMAIL_NOTIFICATION_MAX_ATTEMPTS = 5
+
+EMAIL_NOTIFICATION_POLL_INTERVAL = 30
+
+EMAIL_NOTIFICATION_PROCESSING_TIMEOUT = 300
+
+EMAIL_NOTIFICATION_RETRY_DELAYS = [
+    60,
+    300,
+    900,
+    3600,
+]

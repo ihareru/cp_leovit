@@ -36,7 +36,7 @@ INSTALLED_APPS = [
     "apps.forms",
     "apps.contacts",
     "apps.access",
-    "apps.notifications",
+    "apps.notifications.apps.NotificationsConfig",
     "apps.audit",
 ]
 
@@ -269,3 +269,34 @@ PASSWORD_RESET_CLEANUP_BATCH_SIZE = env.int(
     "PASSWORD_RESET_CLEANUP_BATCH_SIZE",
     default=1000,
 )
+
+# ============================================================
+# Email notifications
+# ============================================================
+
+PORTAL_BASE_URL = env(
+    "PORTAL_BASE_URL",
+    default="https://cp.leovit.ru",
+).rstrip("/")
+
+EMAIL_NOTIFICATION_MAX_ATTEMPTS = env.int(
+    "EMAIL_NOTIFICATION_MAX_ATTEMPTS",
+    default=5,
+)
+
+EMAIL_NOTIFICATION_POLL_INTERVAL = env.int(
+    "EMAIL_NOTIFICATION_POLL_INTERVAL",
+    default=30,
+)
+
+EMAIL_NOTIFICATION_PROCESSING_TIMEOUT = env.int(
+    "EMAIL_NOTIFICATION_PROCESSING_TIMEOUT",
+    default=300,
+)
+
+EMAIL_NOTIFICATION_RETRY_DELAYS = [
+    60,
+    300,
+    900,
+    3600,
+]

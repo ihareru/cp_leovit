@@ -3,7 +3,7 @@ import logging
 
 from enum import StrEnum
 
-from django.db import connection
+from django.db import DatabaseError, connection
 
 from .backends.activesync import ActiveSyncError
 from .delivery import (
@@ -101,6 +101,9 @@ def process_next_notification():
 
     try:
         send_notification(notification)
+
+    except DatabaseError:
+        raise
 
     except Exception as exc:
         error = get_safe_delivery_error(exc)

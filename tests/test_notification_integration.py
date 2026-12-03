@@ -8,7 +8,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core import mail
 from django.core.management import call_command
-from django.db import transaction
+from django.core.management.base import CommandError
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 
@@ -955,3 +956,39 @@ def test_rejection_rollback_preserves_ticket_state(
     run_queue()
 
     assert len(get_outbox()) == 1
+
+
+def test_database_error_during_delivery_is_not_mail_error(
+    ticket,
+):
+    notification = get_notification(
+        ticket,
+        EmailNotification.Event.TICKET_CREATED,
+    )
+
+    with patch(
+        "apps.notifications.worker.send_notification",
+        side_effect=DatabaseError(
+            "Simulated database failure"
+        ),
+    ):
+        with pytest.raises(
+            CommandError,
+            match="Ошибка базы данных",
+        ):
+            run_queue()
+
+    notification.refresh_from_db()
+
+    assert notification.status == (
+        EmailNotification.Status.PROCESSING
+    )
+
+    assert notification.attempts == 1
+    assert notification.processing_token is not None
+    assert notification.processing_started_at is not None
+    assert notification.next_attempt_at is None
+    assert notification.sent_at is None
+    assert notification.last_error == ""
+
+    assert len(get_outbox()) == 0

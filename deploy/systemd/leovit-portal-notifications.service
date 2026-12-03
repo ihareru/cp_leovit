@@ -1,0 +1,29 @@
+
+[Unit]
+Description=Leovit Portal Email Notification Queue
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+
+User=leovit-portal
+Group=leovit-portal
+
+WorkingDirectory=/var/www/corporate_portal
+
+Environment=DJANGO_SETTINGS_MODULE=config.settings.production
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/var/www/corporate_portal/.venv/bin/python /var/www/corporate_portal/manage.py process_notification_queue --limit 10 --recovery-limit 100
+
+TimeoutStartSec=600
+TimeoutStopSec=15
+
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=leovit-portal-notifications

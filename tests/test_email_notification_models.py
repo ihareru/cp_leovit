@@ -32,7 +32,7 @@ def ticket(django_user_model):
         notification_email="it@example.com",
     )
 
-    return Ticket.objects.create(
+    ticket = Ticket.objects.create(
         author=author,
         department=department,
         title="Тестовая заявка",
@@ -42,6 +42,14 @@ def ticket(django_user_model):
             + timedelta(days=7)
         ),
     )
+
+    # Изолируем тесты модели очереди от механизма
+    # автоматического создания уведомлений.
+    EmailNotification.objects.filter(
+        ticket=ticket,
+    ).delete()
+
+    return ticket
 
 
 @pytest.fixture
@@ -60,7 +68,7 @@ def create_notification(ticket):
             ),
             "body": "Создана тестовая заявка.",
             "deduplication_key": (
-                f"ticket:{ticket.number}:created"
+                f"ticket:{ticket.pk}:created"
             ),
         }
 
@@ -154,7 +162,7 @@ def test_different_notification_events(
         ),
         recipient="author@example.com",
         deduplication_key=(
-            f"ticket:{ticket.number}:completed"
+            f"ticket:{ticket.pk}:completed"
         ),
     )
 

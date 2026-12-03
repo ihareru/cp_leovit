@@ -3,6 +3,10 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
 
 from apps.organization.models import DepartmentMembership
+from apps.notifications.services import (
+    enqueue_ticket_completed_notification,
+    enqueue_ticket_rejected_notification,
+)
 from .permissions import (
     can_execute_department_tickets,
     can_manage_department_tickets,
@@ -238,6 +242,7 @@ def assign_ticket(*, ticket_id, assignee, actor):
     return ticket
 
 
+
 @transaction.atomic
 def complete_ticket(*, ticket_id, actor, comment=""):
     ticket = (
@@ -253,10 +258,12 @@ def complete_ticket(*, ticket_id, actor, comment=""):
     can_complete = (
         ticket.assignee_id == actor.pk
         and can_execute_department_tickets(
-            actor, ticket.department
+            actor,
+            ticket.department,
         )
     ) or can_manage_department_tickets(
-        actor, ticket.department
+        actor,
+        ticket.department,
     )
 
     if not can_complete:
@@ -274,6 +281,8 @@ def complete_ticket(*, ticket_id, actor, comment=""):
             "У заявки отсутствует исполнитель."
         )
 
+    comment = (comment or "").strip()
+
     ticket.status = Ticket.Status.COMPLETED
     ticket.completed_at = timezone.now()
 
@@ -289,7 +298,13 @@ def complete_ticket(*, ticket_id, actor, comment=""):
         ticket=ticket,
         action=TicketActionHistory.Action.COMPLETED,
         actor=actor,
-        comment=comment.strip(),
+        comment=comment,
+    )
+
+    enqueue_ticket_completed_notification(
+        ticket_id=ticket.pk,
+        actor=actor,
+        comment=comment,
     )
 
     return ticket
@@ -337,6 +352,12 @@ def reject_ticket(*, ticket_id, actor, reason):
         action=TicketActionHistory.Action.REJECTED,
         actor=actor,
         comment=reason,
+    )
+
+    enqueue_ticket_rejected_notification(
+        ticket_id=ticket.pk,
+        actor=actor,
+        reason=reason,
     )
 
     return ticket

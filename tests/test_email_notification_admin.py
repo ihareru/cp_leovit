@@ -71,6 +71,12 @@ def notification(superuser):
         ),
     )
 
+    # Удаляем автоматически созданное уведомление,
+    # чтобы тестировать подготовленную запись.
+    EmailNotification.objects.filter(
+        ticket=ticket,
+    ).delete()
+
     return EmailNotification.objects.create(
         ticket=ticket,
         ticket_number=ticket.number,
@@ -81,7 +87,7 @@ def notification(superuser):
         subject="Тестовое уведомление",
         body="Текст уведомления",
         deduplication_key=(
-            f"ticket:{ticket.number}:created"
+            f"ticket:{ticket.pk}:created"
         ),
     )
 

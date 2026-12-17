@@ -12,7 +12,11 @@ from .attachment_validation import (
     validate_ticket_attachment,
 )
 from .models import Ticket, TicketAttachment
-from .permissions import can_upload_ticket_attachment, can_delete_ticket_attachment
+from .permissions import (
+    can_upload_ticket_attachment,
+    can_delete_ticket_attachment,
+    can_view_ticket,
+)
 from .selectors import get_visible_tickets
 
 
@@ -182,6 +186,13 @@ def delete_ticket_attachment(
         .select_for_update()
         .get(pk=ticket_id)
     )
+
+    # После получения блокировки повторно проверяем
+    # доступ пользователя к актуальной заявке.
+    if not can_view_ticket(actor, ticket):
+        raise PermissionDenied(
+            "Заявка больше недоступна."
+        )
 
     try:
         attachment = (

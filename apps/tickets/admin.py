@@ -5,6 +5,7 @@ from .models import (
     TicketCounter,
     TicketDueDateHistory,
     TicketComment,
+    TicketDepartmentTransferHistory,
 )
 
 
@@ -22,6 +23,58 @@ class TicketDueDateHistoryInline(admin.TabularInline):
     ]
 
     def has_add_permission(self, request, obj=None):
+        return False
+
+
+class TicketDepartmentTransferHistoryInline(
+    admin.TabularInline
+):
+    model = TicketDepartmentTransferHistory
+
+    extra = 0
+    can_delete = False
+
+    readonly_fields = [
+        "old_department",
+        "new_department",
+        "old_status",
+        "old_assignee",
+        "transferred_by",
+        "reason",
+        "created_at",
+    ]
+
+    fields = readonly_fields
+
+    def has_view_permission(
+        self,
+        request,
+        obj=None,
+    ):
+        return (
+            request.user.is_active
+            and request.user.is_superuser
+        )
+
+    def has_add_permission(
+        self,
+        request,
+        obj=None,
+    ):
+        return False
+
+    def has_change_permission(
+        self,
+        request,
+        obj=None,
+    ):
+        return False
+
+    def has_delete_permission(
+        self,
+        request,
+        obj=None,
+    ):
         return False
 
 
@@ -66,7 +119,10 @@ class TicketAdmin(admin.ModelAdmin):
         "completed_at",
     ]
 
-    inlines = [TicketDueDateHistoryInline]
+    inlines = [
+        TicketDueDateHistoryInline,
+        TicketDepartmentTransferHistoryInline,
+    ]
 
     def get_readonly_fields(self, request, obj=None):
         fields = list(
@@ -75,6 +131,7 @@ class TicketAdmin(admin.ModelAdmin):
 
         if obj is not None:
             fields.extend([
+                "department",
                 "status",
                 "assignee",
                 "requested_due_date",
@@ -82,6 +139,48 @@ class TicketAdmin(admin.ModelAdmin):
             ])
 
         return fields
+
+    def save_model(
+            self,
+            request,
+            obj,
+            form,
+            change,
+    ):
+        # Создание новой заявки оставляем
+        # без изменений.
+        if not change:
+            super().save_model(
+                request,
+                obj,
+                form,
+                change,
+            )
+            return
+
+        # При редактировании сохраняем только
+        # разрешённые и фактически изменённые поля.
+        editable_fields = (
+            "author",
+            "title",
+            "description",
+        )
+
+        changed_fields = [
+            field
+            for field in editable_fields
+            if field in form.changed_data
+        ]
+
+        if not changed_fields:
+            return
+
+        obj.save(
+            update_fields=[
+                *changed_fields,
+                "updated_at",
+            ],
+        )
 
 
 @admin.register(TicketCounter)
@@ -154,4 +253,100 @@ class TicketCommentAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(TicketDepartmentTransferHistory)
+class TicketDepartmentTransferHistoryAdmin(
+    admin.ModelAdmin
+):
+
+    list_display = [
+        "ticket",
+        "old_department",
+        "new_department",
+        "old_status",
+        "old_assignee",
+        "transferred_by",
+        "created_at",
+    ]
+
+    list_filter = [
+        "old_department",
+        "new_department",
+        "old_status",
+        "created_at",
+    ]
+
+    search_fields = [
+        "=ticket__number",
+        "ticket__title",
+        "old_department__name",
+        "new_department__name",
+        "transferred_by__username",
+        "reason",
+    ]
+
+    ordering = [
+        "-created_at",
+        "-pk",
+    ]
+
+    list_select_related = [
+        "ticket",
+        "old_department",
+        "new_department",
+        "old_assignee",
+        "transferred_by",
+    ]
+
+    date_hierarchy = "created_at"
+
+    list_per_page = 50
+
+    actions = None
+
+    readonly_fields = [
+        "id",
+        "ticket",
+        "old_department",
+        "new_department",
+        "old_assignee",
+        "old_status",
+        "transferred_by",
+        "reason",
+        "created_at",
+    ]
+
+    def has_module_permission(self, request):
+        return (
+            request.user.is_active
+            and request.user.is_superuser
+        )
+
+    def has_view_permission(
+        self,
+        request,
+        obj=None,
+    ):
+        return (
+            request.user.is_active
+            and request.user.is_superuser
+        )
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(
+        self,
+        request,
+        obj=None,
+    ):
+        return False
+
+    def has_delete_permission(
+        self,
+        request,
+        obj=None,
+    ):
         return False

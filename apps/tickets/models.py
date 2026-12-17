@@ -422,3 +422,142 @@ class TicketAttachment(models.Model):
 
     def __str__(self):
         return self.original_name
+
+
+class TicketDepartmentTransferHistory(models.Model):
+    """
+    История переадресаций заявки между отделами.
+
+    Каждая запись соответствует одной переадресации.
+    """
+
+    ticket = models.ForeignKey(
+        Ticket,
+        on_delete=models.CASCADE,
+        related_name="department_transfer_history",
+        verbose_name="Заявка",
+    )
+
+    old_department = models.ForeignKey(
+        Department,
+        on_delete=models.PROTECT,
+        related_name="outgoing_ticket_transfers",
+        verbose_name="Предыдущий отдел",
+    )
+
+    new_department = models.ForeignKey(
+        Department,
+        on_delete=models.PROTECT,
+        related_name="incoming_ticket_transfers",
+        verbose_name="Новый отдел",
+    )
+
+    old_assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Предыдущий исполнитель",
+    )
+
+    old_status = models.CharField(
+        "Предыдущий статус",
+        max_length=20,
+        choices=Ticket.Status.choices,
+    )
+
+    transferred_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="ticket_department_transfers",
+        verbose_name="Кто переадресовал",
+    )
+
+    reason = models.TextField(
+        "Причина переадресации",
+        max_length=2000,
+    )
+
+    created_at = models.DateTimeField(
+        "Дата переадресации",
+        default=timezone.now,
+        editable=False,
+    )
+
+    class Meta:
+        verbose_name = "Переадресация заявки"
+        verbose_name_plural = "История переадресаций заявок"
+
+        ordering = [
+            "-created_at",
+            "-pk",
+        ]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(
+                    old_department=models.F(
+                        "new_department"
+                    ),
+                ),
+                name="ticket_transfer_different_departments",
+                violation_error_message=(
+                    "Новый отдел должен отличаться "
+                    "от предыдущего."
+                ),
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(
+                    old_status__in=[
+                        Ticket.Status.CREATED,
+                        Ticket.Status.IN_PROGRESS,
+                    ],
+                ),
+                name="ticket_transfer_valid_old_status",
+                violation_error_message=(
+                    "Переадресовывать можно только "
+                    "созданные заявки и заявки в работе."
+                ),
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(
+                    reason__regex=r"\S",
+                ),
+                name="ticket_transfer_reason_required",
+                violation_error_message=(
+                    "Необходимо указать причину "
+                    "переадресации."
+                ),
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        self.reason = (self.reason or "").strip()
+
+        if not self.reason:
+            raise ValidationError({
+                "reason": (
+                    "Необходимо указать причину "
+                    "переадресации."
+                ),
+            })
+
+        if len(self.reason) > 2000:
+            raise ValidationError({
+                "reason": (
+                    "Причина переадресации не может "
+                    "превышать 2000 символов."
+                ),
+            })
+
+    def __str__(self):
+        return (
+            f"Заявка №{self.ticket.number}: "
+            f"{self.old_department.name} → "
+            f"{self.new_department.name}"
+        )

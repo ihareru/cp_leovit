@@ -1,5 +1,5 @@
 from apps.organization.models import DepartmentMembership
-
+from .models import Ticket
 
 def is_active_user(user):
     return (
@@ -106,6 +106,57 @@ def can_view_department_tickets(user, department):
         ],
     )
 
+def can_view_ticket(user, ticket):
+    """
+    Проверяет право просмотра конкретной заявки.
+
+    Просматривать заявку могут:
+    - автор;
+    - администратор;
+    - глобальный наблюдатель;
+    - исполнитель текущего отдела;
+    - руководитель текущего отдела.
+    """
+
+    if not is_active_user(user):
+        return False
+
+    if ticket.author_id == user.pk:
+        return True
+
+    return can_view_department_tickets(
+        user,
+        ticket.department,
+    )
+
+def can_transfer_ticket(user, ticket):
+    """
+    Проверяет право переадресации заявки
+    в другой отдел.
+
+    Переадресовывать заявки могут:
+    - администратор портала;
+    - действующий руководитель текущего отдела.
+
+    Допустимые статусы:
+    - Создана;
+    - В работе.
+    """
+
+    if not is_active_user(user):
+        return False
+
+    if ticket.status not in (
+        Ticket.Status.CREATED,
+        Ticket.Status.IN_PROGRESS,
+    ):
+        return False
+
+    return can_manage_department_tickets(
+        user,
+        ticket.department,
+    )
+
 def can_change_ticket_due_date(user, ticket):
     """
     Изменять срок могут:
@@ -182,10 +233,16 @@ def can_delete_ticket_attachment(user, attachment):
     - руководитель соответствующего отдела;
     - администратор портала.
 
+    Обязательное условие:
+    пользователь должен иметь доступ к заявке.
+
     Одного права просмотра недостаточно.
     """
 
-    if not is_active_user(user):
+    if not can_view_ticket(
+        user,
+        attachment.ticket,
+    ):
         return False
 
     if attachment.deleted_at is not None:

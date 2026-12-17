@@ -266,6 +266,81 @@
 
         {% endif %}
 
+        <!-- Переадресация заявки -->
+            {% if can_transfer %}
+
+                <div class="card shadow-sm border-0 mb-4">
+
+                    <div class="card-header bg-white">
+                        <h3 class="h6 mb-0">
+                            Переадресация заявки
+                        </h3>
+                    </div>
+
+                    <div class="card-body">
+
+                        {% if has_transfer_departments %}
+
+                            <form method="post"
+                                  action="{% url 'tickets:transfer' ticket.number %}">
+
+                                {% csrf_token %}
+
+                                {% for hidden in transfer_form.hidden_fields %}
+                                    {{ hidden }}
+                                {% endfor %}
+
+                                <div class="mb-3">
+                                    <label
+                                        for="{{ transfer_form.new_department.id_for_label }}"
+                                        class="form-label">
+                                        Новый отдел
+                                        <span class="text-danger">*</span>
+                                    </label>
+
+                                    {{ transfer_form.new_department }}
+                                </div>
+
+                                <div class="mb-3">
+                                    <label
+                                        for="{{ transfer_form.reason.id_for_label }}"
+                                        class="form-label">
+                                        Причина переадресации
+                                        <span class="text-danger">*</span>
+                                    </label>
+
+                                    {{ transfer_form.reason }}
+                                </div>
+
+                                <div class="alert alert-light border small mb-3">
+                                    При переадресации исполнитель будет
+                                    сброшен, а заявка получит статус
+                                    «Создана».
+
+                                    Срок выполнения сохранится.
+                                </div>
+
+                                <button type="submit"
+                                        class="btn btn-outline-primary w-100">
+                                    Переадресовать заявку
+                                </button>
+
+                            </form>
+
+                        {% else %}
+
+                            <div class="text-muted small">
+                                Нет других активных отделов,
+                                доступных для переадресации.
+                            </div>
+            
+                        {% endif %}
+
+                    </div>
+                </div>
+
+            {% endif %}
+
         <!-- Изменение срока выполнения -->
         {% if can_change_due_date %}
 

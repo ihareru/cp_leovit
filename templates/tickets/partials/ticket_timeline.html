@@ -29,6 +29,11 @@
                             Вложение
                         </span>
 
+                    {% elif event.kind == "department_transfer" %}
+                        <span class="badge bg-primary">
+                            Переадресация
+                        </span>
+
                     {% else %}
                         <span class="badge bg-success">
                             Действие
@@ -75,7 +80,66 @@
 
                     {% endif %}
 
-                    {% if event.old_assignee or event.new_assignee %}
+                    {% if event.kind == "department_transfer" %}
+
+                        <div class="small mb-2">
+
+                            <div class="mb-1">
+                                <span class="text-muted">
+                                    Отдел:
+                                </span>
+
+                                {{ event.old_department.name }}
+
+                                <span class="mx-2">→</span>
+
+                                <strong>
+                                    {{ event.new_department.name }}
+                                </strong>
+                            </div>
+
+                            <div class="mb-1">
+                                <span class="text-muted">
+                                    Статус:
+                                </span>
+
+                                {{ event.old_status_label }}
+
+                                <span class="mx-2">→</span>
+
+                                <strong>
+                                    {{ event.new_status_label }}
+                                </strong>
+                            </div>
+
+                            {% if event.old_assignee %}
+
+                                <div>
+                                    Предыдущий исполнитель:
+                                    {{ event.old_assignee.get_full_name|default:event.old_assignee.username }}
+                                </div>
+
+                                <div>
+                                    Новый исполнитель:
+                                    <span class="text-muted">
+                                        Не назначен
+                                    </span>
+                                </div>
+
+                            {% else %}
+
+                                <div>
+                                    Исполнитель:
+                                    <span class="text-muted">
+                                        Не назначался
+                                    </span>
+                                </div>
+
+                            {% endif %}
+
+                        </div>
+
+                    {% elif event.old_assignee or event.new_assignee %}
 
                         <div class="small mb-2">
 
@@ -100,7 +164,15 @@
                     {% if event.comment %}
 
                         <div class="small bg-light rounded p-2">
+
+                            {% if event.kind == "department_transfer" %}
+                                <div class="fw-semibold mb-1">
+                                    Причина переадресации:
+                                </div>
+                            {% endif %}
+
                             {{ event.comment|linebreaksbr }}
+
                         </div>
 
                     {% endif %}

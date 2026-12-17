@@ -2,9 +2,11 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from .models import (
+    Ticket,
     TicketActionHistory,
     TicketDueDateHistory,
     TicketAttachment,
+    TicketDepartmentTransferHistory,
 )
 
 
@@ -14,11 +16,20 @@ class TicketTimelineEvent:
     title: str
     occurred_at: datetime
     actor: object | None
+
     comment: str = ""
+
     old_assignee: object | None = None
     new_assignee: object | None = None
+
     old_due_date: object | None = None
     new_due_date: object | None = None
+
+    old_department: object | None = None
+    new_department: object | None = None
+
+    old_status_label: str = ""
+    new_status_label: str = ""
 
 
 def get_ticket_timeline(ticket):
@@ -32,6 +43,8 @@ def get_ticket_timeline(ticket):
     - завершение;
     - отклонение;
     - изменение срока выполнения.
+    - переадресация между отделами;
+    - удаление вложений.
 
     Возвращает события от новых к старым.
     """
@@ -113,7 +126,54 @@ def get_ticket_timeline(ticket):
             )
         )
 
-    # 5. Общая сортировка
+    # 5. История переадресаций
+    department_transfers = (
+        TicketDepartmentTransferHistory.objects
+        .filter(ticket=ticket)
+        .select_related(
+            "old_department",
+            "new_department",
+            "old_assignee",
+            "transferred_by",
+        )
+        .order_by(
+            "-created_at",
+            "-pk",
+        )
+    )
+
+    for transfer in department_transfers:
+        events.append(
+            TicketTimelineEvent(
+                kind="department_transfer",
+
+                title="Заявка переадресована",
+
+                occurred_at=transfer.created_at,
+
+                actor=transfer.transferred_by,
+
+                comment=transfer.reason,
+
+                old_department=transfer.old_department,
+
+                new_department=transfer.new_department,
+
+                old_assignee=transfer.old_assignee,
+
+                new_assignee=None,
+
+                old_status_label=(
+                    transfer.get_old_status_display()
+                ),
+
+                new_status_label=(
+                    Ticket.Status.CREATED.label
+                ),
+            )
+        )
+
+    # 6. Общая сортировка
     events.sort(
         key=lambda event: event.occurred_at,
         reverse=True,

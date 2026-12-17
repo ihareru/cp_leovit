@@ -34,6 +34,16 @@ class EmailNotification(models.Model):
             "Отклонение заявки",
         )
 
+        TICKET_TRANSFERRED_AUTHOR = (
+            "ticket_transferred_author",
+            "Переадресация заявки (автор)",
+        )
+
+        TICKET_TRANSFERRED_DEPARTMENT = (
+            "ticket_transferred_department",
+            "Переадресация заявки (отдел)",
+        )
+
     class Status(models.TextChoices):
         PENDING = (
             "pending",
@@ -250,6 +260,8 @@ class EmailNotification(models.Model):
                         "ticket_created",
                         "ticket_completed",
                         "ticket_rejected",
+                        "ticket_transferred_author",
+                        "ticket_transferred_department",
                     ],
                 ),
                 name="notif_valid_event",

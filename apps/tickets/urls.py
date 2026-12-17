@@ -31,6 +31,11 @@ urlpatterns = [
         name="assign",
     ),
     path(
+        "<int:number>/transfer/",
+        views.ticket_transfer,
+        name="transfer",
+    ),
+    path(
         "<int:number>/complete/",
         views.ticket_complete,
         name="complete",

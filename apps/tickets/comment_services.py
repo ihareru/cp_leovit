@@ -4,7 +4,10 @@ from django.core.exceptions import (
 )
 from django.db import transaction
 
-from .models import TicketComment
+from .models import (
+    Ticket,
+    TicketComment,
+)
 from .permissions import can_comment_ticket
 from .selectors import get_visible_tickets
 
@@ -23,10 +26,19 @@ def add_ticket_comment(*, ticket_id, actor, text):
     Не изменяет саму заявку.
     """
 
-    # Получаем только заявку, доступную пользователю.
-    # select_for_update() здесь не используется.
-    ticket = get_visible_tickets(actor).get(
-        pk=ticket_id
+    # Первоначальная проверка доступности заявки.
+    if not get_visible_tickets(actor).filter(
+            pk=ticket_id,
+    ).exists():
+        raise Ticket.DoesNotExist(
+            "Заявка недоступна."
+        )
+
+    # Блокируем заявку до завершения операции.
+    ticket = (
+        Ticket.objects
+        .select_for_update()
+        .get(pk=ticket_id)
     )
 
     # Проверяем право комментирования.

@@ -20,14 +20,17 @@ from .permissions import (
     can_comment_ticket,
     can_upload_ticket_attachment,
     can_delete_ticket_attachment,
+    can_transfer_ticket,
 )
 from .services import (
     take_ticket,
     assign_ticket,
     complete_ticket,
     reject_ticket,
-    change_ticket_due_date
+    change_ticket_due_date,
+    transfer_ticket,
 )
+from .transfer_forms import TicketTransferForm
 from .status_forms import TicketCompleteForm, TicketRejectForm
 from .due_date_forms import TicketDueDateForm
 from .forms import TicketCreateForm
@@ -262,6 +265,27 @@ def ticket_detail(request, number):
         else None
     )
 
+    can_transfer = can_transfer_ticket(
+        request.user,
+        ticket,
+    )
+
+    transfer_form = (
+        TicketTransferForm(
+            ticket=ticket,
+            prefix="transfer",
+        )
+        if can_transfer
+        else None
+    )
+
+    has_transfer_departments = (
+        transfer_form.fields["new_department"]
+        .queryset.exists()
+        if transfer_form is not None
+        else False
+    )
+
     attachments = (
         ticket.attachments
         .filter(
@@ -309,6 +333,9 @@ def ticket_detail(request, number):
             "reject_form": TicketRejectForm(),
             "can_change_due_date": can_change_due_date,
             "due_date_form": due_date_form,
+            "can_transfer": can_transfer,
+            "transfer_form": transfer_form,
+            "has_transfer_departments": has_transfer_departments,
             "timeline": timeline,
             "comments": comments,
             "can_comment": can_comment,
@@ -534,6 +561,149 @@ def ticket_change_due_date(request, number):
     )
 
 
+def redirect_after_ticket_transfer(
+    request,
+    ticket,
+):
+    """
+    Возвращает пользователя в карточку заявки,
+    если он сохранил доступ к ней.
+
+    Иначе перенаправляет в список заявок.
+    """
+
+    is_visible = get_visible_tickets(
+        request.user,
+    ).filter(
+        pk=ticket.pk,
+    ).exists()
+
+    if is_visible:
+        return redirect(
+            "tickets:detail",
+            number=ticket.number,
+        )
+
+    return redirect("tickets:list")
+
+
+@login_required
+def ticket_transfer(request, number):
+    """
+    Переадресация заявки в другой отдел.
+    """
+
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+
+    ticket = get_visible_ticket_or_404(
+        request.user,
+        number,
+    )
+
+    # Первоначальная проверка полномочий.
+    if not can_transfer_ticket(
+        request.user,
+        ticket,
+    ):
+        raise PermissionDenied(
+            "Нет прав на переадресацию заявки."
+        )
+
+    form = TicketTransferForm(
+        request.POST,
+        ticket=ticket,
+        prefix="transfer",
+    )
+
+    if not form.is_valid():
+
+        # Отдельное сообщение при повреждённых
+        # или отсутствующих скрытых полях.
+        if any(
+            field.name in form.errors
+            for field in form.hidden_fields()
+        ):
+            messages.error(
+                request,
+                "Не удалось проверить актуальность "
+                "заявки. Обновите страницу.",
+            )
+
+        else:
+            for errors in form.errors.values():
+                for error in errors:
+                    messages.error(
+                        request,
+                        error,
+                    )
+
+        return redirect_after_ticket_transfer(
+            request,
+            ticket,
+        )
+
+    try:
+        transferred_ticket = transfer_ticket(
+            ticket_id=ticket.pk,
+
+            new_department_id=(
+                form.cleaned_data["new_department"].pk
+            ),
+
+            actor=request.user,
+
+            reason=form.cleaned_data["reason"],
+
+            expected_department_id=(
+                form.cleaned_data[
+                    "expected_department_id"
+                ]
+            ),
+
+            expected_updated_at=(
+                form.cleaned_data[
+                    "expected_updated_at"
+                ]
+            ),
+
+            expected_transfer_revision=(
+                form.cleaned_data[
+                    "expected_transfer_revision"
+                ]
+            ),
+        )
+
+    except Ticket.DoesNotExist as exc:
+        raise Http404(
+            "Заявка недоступна."
+        ) from exc
+
+    except ValidationError as exc:
+        messages.error(
+            request,
+            "; ".join(exc.messages),
+        )
+
+        return redirect_after_ticket_transfer(
+            request,
+            ticket,
+        )
+
+    messages.success(
+        request,
+        (
+            f"Заявка №{transferred_ticket.number} "
+            f"передана в отдел "
+            f"«{transferred_ticket.department.name}»."
+        ),
+    )
+
+    return redirect_after_ticket_transfer(
+        request,
+        transferred_ticket,
+    )
+
 
 @login_required
 def ticket_add_comment(request, number):
@@ -581,6 +751,15 @@ def ticket_add_comment(request, number):
                 uploaded_files=form.cleaned_data["files"],
                 comment=comment,
             )
+
+    except Ticket.DoesNotExist as exc:
+        for attachment in created_attachments:
+            attachment.file.delete(save=False)
+
+        raise Http404(
+            "Заявка недоступна."
+        ) from exc
+
 
     except ValidationError as exc:
         messages.error(
@@ -658,6 +837,11 @@ def ticket_upload_attachment(request, number):
             uploaded_files=uploaded_files,
         )
 
+    except Ticket.DoesNotExist as exc:
+        raise Http404(
+            "Заявка недоступна."
+        ) from exc
+
     except ValidationError as exc:
         messages.error(
             request,
@@ -732,6 +916,11 @@ def ticket_delete_attachment(
             attachment_id=attachment_id,
             actor=request.user,
         )
+
+    except Ticket.DoesNotExist as exc:
+        raise Http404(
+            "Заявка недоступна."
+        ) from exc
 
     except ValidationError as exc:
         messages.error(

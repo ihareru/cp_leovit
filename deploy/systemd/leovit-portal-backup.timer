@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Leovit Portal Backup
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Europe/Moscow
+Persistent=true
+AccuracySec=1min
+Unit=leovit-portal-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -51,6 +51,9 @@ config_files=(
     etc/systemd/system/leovit-portal-notifications.timer
     etc/systemd/system/leovit-portal-cleanup.service
     etc/systemd/system/leovit-portal-cleanup.timer
+    etc/systemd/system/leovit-portal-backup.service
+    etc/systemd/system/leovit-portal-backup.timer
+    usr/local/sbin/backup-leovit-portal
 )
 
 for path in "${config_files[@]}"; do

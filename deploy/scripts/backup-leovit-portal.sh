@@ -54,6 +54,10 @@ config_files=(
     etc/systemd/system/leovit-portal-backup.service
     etc/systemd/system/leovit-portal-backup.timer
     usr/local/sbin/backup-leovit-portal
+    usr/local/sbin/deploy-leovit-portal
+    usr/local/sbin/leovit-portal-deploy-ssh
+    etc/sudoers.d/leovit-portal-deploy
+    var/lib/leovit-portal-deploy/.ssh/authorized_keys
 )
 
 for path in "${config_files[@]}"; do

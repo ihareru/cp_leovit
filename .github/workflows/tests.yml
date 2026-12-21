@@ -1,4 +1,4 @@
-name: Django Tests
+name: Django Tests and Deployment
 
 on:
   push:
@@ -10,6 +10,9 @@ on:
     branches:
       - develop
       - main
+
+permissions:
+  contents: read
 
 jobs:
   tests:
@@ -74,3 +77,119 @@ jobs:
       - name: Run tests
         run: |
           python -m pytest -v
+
+  deploy:
+    name: Deploy to cp.leovit.ru
+
+    runs-on: ubuntu-24.04
+
+    needs:
+      - tests
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    environment:
+      name: production
+      url: https://cp.leovit.ru
+
+    concurrency:
+      group: leovit-portal-production
+      cancel-in-progress: false
+
+    timeout-minutes: 120
+
+    steps:
+      - name: Deploy production
+        shell: bash
+
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SHA: ${{ github.sha }}
+
+        run: |
+          set -Eeuo pipefail
+
+          : "${DEPLOY_HOST:?Missing DEPLOY_HOST}"
+          : "${DEPLOY_PORT:?Missing DEPLOY_PORT}"
+          : "${DEPLOY_USER:?Missing DEPLOY_USER}"
+          : "${DEPLOY_SSH_KEY:?Missing DEPLOY_SSH_KEY}"
+          : "${DEPLOY_KNOWN_HOSTS:?Missing DEPLOY_KNOWN_HOSTS}"
+
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+              echo "Invalid deployment commit SHA." >&2
+              exit 1
+          }
+
+          [[ "$DEPLOY_USER" == "leovit-portal-deploy" ]] || {
+              echo "Unexpected deployment user." >&2
+              exit 1
+          }
+
+          [[ "$DEPLOY_PORT" == "22" ]] || {
+              echo "Unexpected deployment port." >&2
+              exit 1
+          }
+
+          umask 0077
+
+          SSH_DIR=$(mktemp -d "$RUNNER_TEMP/leovit-portal-ssh.XXXXXX")
+
+          trap 'rm -rf -- "$SSH_DIR"' EXIT
+
+          KEY_FILE="$SSH_DIR/deploy_key"
+          KNOWN_HOSTS_FILE="$SSH_DIR/known_hosts"
+
+          printf '%s\n' "$DEPLOY_SSH_KEY" |
+              tr -d '\r' > "$KEY_FILE"
+
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" |
+              tr -d '\r' > "$KNOWN_HOSTS_FILE"
+
+          chmod 0600 "$KEY_FILE" "$KNOWN_HOSTS_FILE"
+
+          ssh-keygen -y -P '' -f "$KEY_FILE" > /dev/null
+
+          ssh-keygen -F "$DEPLOY_HOST" \
+              -f "$KNOWN_HOSTS_FILE" > /dev/null
+
+          unset DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS
+
+          SSH_OPTIONS=(
+              -T
+              -F /dev/null
+              -i "$KEY_FILE"
+              -p "$DEPLOY_PORT"
+              -o BatchMode=yes
+              -o IdentitiesOnly=yes
+              -o StrictHostKeyChecking=yes
+              -o "UserKnownHostsFile=$KNOWN_HOSTS_FILE"
+              -o GlobalKnownHostsFile=/dev/null
+              -o HostKeyAlgorithms=ssh-ed25519
+              -o UpdateHostKeys=no
+              -o PreferredAuthentications=publickey
+              -o PasswordAuthentication=no
+              -o KbdInteractiveAuthentication=no
+              -o ForwardAgent=no
+              -o ClearAllForwardings=yes
+              -o ConnectTimeout=15
+              -o ServerAliveInterval=30
+              -o ServerAliveCountMax=6
+          )
+
+          echo "Checking deployment SSH connection..."
+
+          ssh "${SSH_OPTIONS[@]}" \
+              "$DEPLOY_USER@$DEPLOY_HOST" \
+              check
+
+          echo "Deploying commit: $DEPLOY_SHA"
+
+          ssh "${SSH_OPTIONS[@]}" \
+              "$DEPLOY_USER@$DEPLOY_HOST" \
+              "deploy $DEPLOY_SHA"
+
+          echo "Production deployment completed successfully."

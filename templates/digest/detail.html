@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Дайджест — {{ digest.label }} | Leovit{% endblock %}
+
+{% block content %}
+<div class="digest-detail mx-auto">
+    <a class="digest-back" href="{% url 'home' %}">← На главную</a>
+
+    <header class="portal-hero mt-3">
+        <p class="digest-period mb-2">{{ digest.label }}</p>
+        <h1>Дайджест новостей</h1>
+        <p>ООО «ЛЕОВИТ нутрио»</p>
+    </header>
+
+    <details class="portal-card digest-contents mb-4">
+        <summary>Содержание ({{ digest.articles|length }})</summary>
+        <ul class="mt-3 mb-0">
+            {% for article in digest.articles %}
+                <li><a href="#news-{{ forloop.counter }}">{{ article.title }}</a></li>
+            {% endfor %}
+        </ul>
+    </details>
+
+    {% for article in digest.articles %}
+        <article class="portal-card digest-article mb-4" id="news-{{ forloop.counter }}">
+            {% if article.image_available %}
+                <figure class="digest-figure">
+                    <a href="{% url 'digest_image' digest.period forloop.counter %}"
+                       target="_blank" rel="noopener noreferrer"
+                       aria-label="Открыть иллюстрацию: {{ article.title }}">
+                        <img class="digest-image"
+                             src="{% url 'digest_image' digest.period forloop.counter %}"
+                             alt="{{ article.title }}"
+                             loading="lazy"
+                             decoding="async">
+                    </a>
+                </figure>
+            {% elif article.image_url %}
+                <p class="digest-image-missing">
+                    Иллюстрация пока не загружена.
+                    <a href="{{ article.image_url }}"
+                       target="_blank" rel="noopener noreferrer">Открыть оригинал</a>
+                </p>
+            {% endif %}
+            <h2>{{ article.title }}</h2>
+            {% for block in article.blocks %}
+                {% if block.kind == "paragraph" %}
+                    <p>{% include "digest/runs.html" with runs=block.runs only %}</p>
+                {% elif block.kind == "list" %}
+                    <ul>
+                        {% for item in block.items %}
+                            <li>{% include "digest/runs.html" with runs=item only %}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endfor %}
+        </article>
+    {% endfor %}
+
+    {% if digest.links %}
+        <div class="portal-card digest-social mb-4">
+            <h2 class="h5">ЛЕОВИТ в интернете</h2>
+            <ul class="list-inline mb-0">
+                {% for link in digest.links %}
+                    <li class="list-inline-item">
+                        <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.text }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+    <a class="digest-back" href="{% url 'home' %}">← Все дайджесты</a>
+</div>
+{% endblock %}

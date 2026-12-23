@@ -9,11 +9,7 @@ urlpatterns = [
         "admin/",
         admin.site.urls,
     ),
-    path(
-        "",
-        core_views.home,
-        name="home",
-    ),
+    path("", include("apps.digest.urls")),
     path(
         "tickets/",
         include("apps.tickets.urls"),

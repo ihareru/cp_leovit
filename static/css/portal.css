@@ -51,16 +51,11 @@ body {
 }
 
 .brand-mark {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    display: block;
+    flex-shrink: 0;
     width: 42px;
     height: 42px;
-    border-radius: 12px;
-    background: var(--portal-primary);
-    color: white;
-    font-weight: 700;
-    font-size: 26px;
+    object-fit: contain;
 }
 
 .navbar .nav-link {
@@ -192,4 +187,124 @@ body {
     .auth-card {
         padding: 24px;
     }
+}
+
+/* News digests */
+.digest-preview {
+    position: relative;
+    border-top: 3px solid var(--portal-primary);
+}
+
+.portal-card .digest-period,
+.digest-period {
+    color: var(--portal-primary-dark);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.digest-preview .digest-preview-title {
+    font-size: 22px;
+    margin-bottom: 16px;
+}
+
+.digest-preview-title a {
+    color: var(--portal-text);
+}
+
+.digest-preview:focus-within,
+.digest-preview:hover {
+    border-color: var(--portal-primary);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .06);
+}
+
+.digest-preview-list {
+    padding-left: 1.2rem;
+    color: var(--portal-muted);
+    line-height: 1.55;
+    margin-bottom: 24px;
+}
+
+.digest-preview-list li + li {
+    margin-top: 5px;
+}
+
+.digest-preview-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 16px;
+    border-top: 1px solid var(--portal-border);
+    padding-top: 16px;
+    font-size: 14px;
+}
+
+.digest-read,
+.digest-back {
+    color: var(--portal-primary-dark);
+    font-weight: 600;
+}
+
+.digest-detail {
+    max-width: 860px;
+    overflow-wrap: anywhere;
+}
+
+.digest-detail .portal-card {
+    height: auto;
+}
+
+.digest-contents summary {
+    color: var(--portal-primary-dark);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.digest-contents li + li,
+.digest-article li + li {
+    margin-top: 5px;
+}
+
+.digest-article {
+    scroll-margin-top: 20px;
+    line-height: 1.65;
+}
+
+.digest-article h2 {
+    font-size: clamp(20px, 2.5vw, 25px);
+    font-weight: 650;
+    margin-bottom: 16px;
+    text-align: center;
+}
+
+.digest-article p {
+    color: var(--portal-text);
+}
+
+.digest-article a,
+.digest-social a {
+    text-decoration: underline;
+}
+
+.digest-figure {
+    margin: 0 auto 22px;
+    max-width: 640px;
+}
+
+.digest-figure a {
+    display: block;
+}
+
+.digest-image {
+    display: block;
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    margin: 0 auto;
+    border-radius: 8px;
+}
+
+.digest-image-missing {
+    font-size: 14px;
+    text-align: center;
 }

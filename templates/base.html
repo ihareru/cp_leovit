@@ -28,7 +28,9 @@
 
             <a class="navbar-brand portal-brand"
                href="{% if user.is_authenticated %}{% url 'home' %}{% else %}{% url 'login' %}{% endif %}">
-                <span class="brand-mark">L</span>
+                <img class="brand-mark"
+                     src="{% static 'img/leovit-logo.webp' %}"
+                     alt="" width="42" height="42">
                 <span>
                     <strong>LEOVIT</strong>
                     <small>Корпоративный портал</small>

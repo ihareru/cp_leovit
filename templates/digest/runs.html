@@ -1,0 +1,1 @@
+{% for run in runs %}{% if run.url %}<a href="{{ run.url }}" target="_blank" rel="noopener noreferrer">{{ run.text }}</a>{% else %}{{ run.text }}{% endif %}{% endfor %}

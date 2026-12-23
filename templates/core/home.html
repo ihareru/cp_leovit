@@ -22,22 +22,43 @@
 
 </section>
 
-<section class="mb-5">
+<section class="mb-5" aria-labelledby="digest-heading">
 
-    <h2 class="portal-section-title">
-        Еженедельный дайджест
+    <h2 class="portal-section-title" id="digest-heading">
+        Дайджесты новостей
     </h2>
 
-    <div class="portal-card">
-
-        <h3>Новости компании</h3>
-
-        <p class="mb-0">
-            Здесь будут публиковаться еженедельные
-            дайджесты, объявления и важные события.
-        </p>
-
-    </div>
+    {% if digest_error %}
+        <div class="alert alert-warning" role="alert">{{ digest_error }}</div>
+    {% elif digests %}
+        <div class="row g-4">
+            {% for digest in digests %}
+                <div class="col-md-6">
+                    <article class="portal-card digest-preview d-flex flex-column">
+                        <h3 class="digest-preview-title">
+                            <a class="stretched-link" aria-label="Читать дайджест: {{ digest.label }}"
+                               href="{% url 'digest_detail' digest.period %}">
+                                {{ digest.label }}
+                            </a>
+                        </h3>
+                        <ul class="digest-preview-list">
+                            {% for article in digest.articles|slice:":3" %}
+                                <li>{{ article.title }}</li>
+                            {% endfor %}
+                        </ul>
+                        <div class="digest-preview-footer mt-auto">
+                            <span class="text-muted">Новостей: {{ digest.articles|length }}</span>
+                            <span class="digest-read">Читать дайджест →</span>
+                        </div>
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="portal-card">
+            <p class="mb-0">Дайджесты пока не загружены.</p>
+        </div>
+    {% endif %}
 
 </section>
 

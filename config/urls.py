@@ -24,12 +24,7 @@ urlpatterns = [
         {"section_name": "forms"},
         name="forms",
     ),
-    path(
-        "contacts/",
-        core_views.section_placeholder,
-        {"section_name": "contacts"},
-        name="contacts",
-    ),
+    path("contacts/", include("apps.contacts.urls")),
     path(
         "access/",
         include("apps.access.urls"),

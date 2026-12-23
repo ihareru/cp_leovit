@@ -2,6 +2,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 from apps.core import views as core_views
+from apps.forms import views as forms_views
 
 
 urlpatterns = [
@@ -20,8 +21,7 @@ urlpatterns = [
     ),
     path(
         "forms/",
-        core_views.section_placeholder,
-        {"section_name": "forms"},
+        forms_views.index,
         name="forms",
     ),
     path("contacts/", include("apps.contacts.urls")),

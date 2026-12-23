@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Ресурсы — Leovit{% endblock %}
+
+{% block content %}
+<section class="portal-hero">
+    <h1>Корпоративные ресурсы</h1>
+    <p>Выберите папку, чтобы открыть её в Проводнике Windows.</p>
+</section>
+
+<div class="portal-card">
+    <div class="list-group list-group-flush">
+        {% for resource in resources %}
+            <a class="list-group-item list-group-item-action py-3"
+               href="{{ resource.url }}">{{ resource.name }}</a>
+        {% empty %}
+            <p class="mb-0">Нет доступных ресурсов.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<p class="small text-muted mt-3">
+    Для открытия папок на компьютере должен быть установлен
+    обработчик Leovit Resource Launcher.
+</p>
+{% endblock %}

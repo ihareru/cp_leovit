@@ -32,9 +32,7 @@ urlpatterns = [
     ),
     path(
         "access/",
-        core_views.section_placeholder,
-        {"section_name": "access"},
-        name="access",
+        include("apps.access.urls"),
     ),
     path(
         "accounts/",

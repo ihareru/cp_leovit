@@ -308,3 +308,51 @@ body {
     font-size: 14px;
     text-align: center;
 }
+
+/* Helpdesk */
+.helpdesk-section {
+    border-top: 3px solid var(--portal-primary);
+}
+
+.helpdesk-section:hover,
+.helpdesk-section:focus-within {
+    border-color: var(--portal-primary);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .06);
+}
+
+.helpdesk-content {
+    max-width: 860px;
+    overflow-wrap: anywhere;
+}
+
+.helpdesk-back {
+    color: var(--portal-primary-dark);
+    font-weight: 600;
+}
+
+.helpdesk-faq summary {
+    color: var(--portal-primary-dark);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.helpdesk-faq summary:focus-visible {
+    outline: 2px solid var(--portal-primary);
+    outline-offset: 4px;
+    border-radius: 2px;
+}
+
+.helpdesk-faq-body {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--portal-border);
+    line-height: 1.65;
+}
+
+.helpdesk-faq-body li + li {
+    margin-top: 6px;
+}
+
+.portal-card .helpdesk-answer {
+    color: var(--portal-text);
+}

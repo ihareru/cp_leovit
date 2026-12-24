@@ -6,6 +6,7 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
+from .birthdays import IMAGE_TYPES, birthday_image_path, load_birthdays
 from .demo import digest_image_path, load_digests
 
 
@@ -26,10 +27,25 @@ def home(request):
         digests = []
         error = "Не удалось загрузить дайджесты."
 
+    birthday_error = ""
+    try:
+        birthdays = load_birthdays()
+    except FileNotFoundError:
+        birthdays = []
+    except (OSError, ValueError):
+        logger.warning("Unable to read the private birthday archive.")
+        birthdays = []
+        birthday_error = "Не удалось загрузить поздравления."
+
     return render(
         request,
         "core/home.html",
-        {"digests": digests, "digest_error": error},
+        {
+            "digests": digests,
+            "digest_error": error,
+            "birthdays": birthdays,
+            "birthday_error": birthday_error,
+        },
     )
 
 
@@ -80,5 +96,32 @@ def image(request, period, position):
         raise Http404 from exc
 
     response = FileResponse(source, content_type="image/jpeg")
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@never_cache
+@login_required
+@require_safe
+def birthday_image(request, card_id, position):
+    try:
+        birthdays = load_birthdays()
+    except (OSError, ValueError) as exc:
+        raise Http404 from exc
+
+    card = next((card for card in birthdays if card["id"] == card_id), None)
+    if card is None or not 1 <= position <= len(card["images"]):
+        raise Http404
+
+    image = card["images"][position - 1]
+    path = birthday_image_path(image)
+    if path is None or not image["available"]:
+        raise Http404
+    try:
+        source = path.open("rb")
+    except OSError as exc:
+        raise Http404 from exc
+
+    response = FileResponse(source, content_type=IMAGE_TYPES[path.suffix])
     response["X-Content-Type-Options"] = "nosniff"
     return response

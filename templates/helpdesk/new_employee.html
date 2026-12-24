@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Новый сотрудник — Leovit{% endblock %}
+
+{% block content %}
+<nav aria-label="Навигация по справочной" class="mb-3">
+    <a class="helpdesk-back" href="{% url 'helpdesk:index' %}">← Справочная</a>
+</nav>
+
+<section class="portal-hero">
+    <h1>Новый сотрудник</h1>
+    <p>Основная информация для начала работы в компании.</p>
+</section>
+
+<p class="text-muted small mb-4">
+    Демонстрационные материалы. Официальные инструкции будут опубликованы позже.
+</p>
+
+<div class="helpdesk-content">
+    {% for topic in topics %}
+        <article class="portal-card h-auto mb-3">
+            <h2 class="h5">{{ topic.title }}</h2>
+            <p class="helpdesk-answer mb-0">{{ topic.text }}</p>
+        </article>
+    {% endfor %}
+
+    <article class="portal-card h-auto">
+        <h2 class="h5">Куда обратиться за помощью</h2>
+        <p class="helpdesk-answer">
+            Если возникли вопросы по работе с программами или оборудованием,
+            создайте заявку в соответствующий отдел.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+            <a href="{% url 'tickets:create' %}">Создать заявку</a>
+            <a href="{% url 'contacts' %}">Контакты</a>
+            <a href="{% url 'helpdesk:faq' %}">Частые вопросы</a>
+        </div>
+    </article>
+</div>
+{% endblock %}

@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "apps.forms",
     "apps.contacts",
     "apps.access",
+    "apps.helpdesk",
     "apps.notifications.apps.NotificationsConfig",
     "apps.audit",
 ]

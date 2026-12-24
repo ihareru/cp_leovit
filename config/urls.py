@@ -21,6 +21,7 @@ urlpatterns = [
         name="forms",
     ),
     path("contacts/", include("apps.contacts.urls")),
+    path("help/", include("apps.helpdesk.urls")),
     path(
         "access/",
         include("apps.access.urls"),

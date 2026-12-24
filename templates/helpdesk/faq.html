@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Частые вопросы — Leovit{% endblock %}
+
+{% block content %}
+<nav aria-label="Навигация по справочной" class="mb-3">
+    <a class="helpdesk-back" href="{% url 'helpdesk:index' %}">← Справочная</a>
+</nav>
+
+<section class="portal-hero">
+    <h1>Частые вопросы</h1>
+    <p>Выберите вопрос, чтобы открыть ответ.</p>
+</section>
+
+<p class="text-muted small mb-4">
+    Демонстрационные материалы. Инструкции будут уточняться и дополняться.
+</p>
+
+<div class="helpdesk-content">
+    {% for item in faq_items %}
+        <details class="portal-card helpdesk-faq h-auto mb-3">
+            <summary>{{ item.question }}</summary>
+            <div class="helpdesk-faq-body">
+                <p class="helpdesk-answer mb-0">{{ item.answer }}</p>
+                {% if item.steps %}
+                    <ol class="mt-3 mb-0">
+                        {% for step in item.steps %}
+                            <li>{{ step }}</li>
+                        {% endfor %}
+                    </ol>
+                {% endif %}
+                {% if item.note %}
+                    <p class="small mt-3 mb-0">{{ item.note }}</p>
+                {% endif %}
+            </div>
+        </details>
+    {% endfor %}
+
+    <div class="portal-card h-auto">
+        <h2 class="h5">Не нашли ответ?</h2>
+        <a href="{% url 'tickets:create' %}">Создать заявку</a>
+    </div>
+</div>
+{% endblock %}

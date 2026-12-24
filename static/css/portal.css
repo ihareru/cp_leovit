@@ -356,3 +356,97 @@ body {
 .portal-card .helpdesk-answer {
     color: var(--portal-text);
 }
+
+/* Birthday greetings */
+.birthday-card {
+    height: auto;
+    border-top: 3px solid var(--portal-primary);
+    overflow-wrap: anywhere;
+}
+
+.birthday-header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.birthday-banner {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 12px;
+}
+
+.birthday-header time {
+    display: block;
+    color: var(--portal-primary-dark);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.birthday-header h3 {
+    font-size: clamp(20px, 2.4vw, 26px);
+    margin-bottom: 4px;
+}
+
+.birthday-position {
+    margin-bottom: 0;
+}
+
+.birthday-body {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+}
+
+.birthday-image {
+    display: block;
+    width: auto;
+    max-width: min(100%, 220px);
+    max-height: 270px;
+    height: auto;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.birthday-text {
+    flex: 1 1 100%;
+    text-align: center;
+    line-height: 1.65;
+}
+
+.birthday-card .birthday-text p {
+    color: var(--portal-text);
+}
+
+.birthday-card .birthday-signature {
+    color: var(--portal-primary-dark);
+    font-weight: 600;
+    margin-bottom: 0;
+}
+
+@media (min-width: 992px) {
+    .birthday-body--illustrated {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+        gap: 24px;
+        justify-items: center;
+    }
+
+    .birthday-body--illustrated .birthday-image {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .birthday-body .birthday-text {
+        order: -1;
+    }
+
+    .birthday-body .birthday-image {
+        max-width: min(100%, 180px);
+        max-height: 240px;
+    }
+}

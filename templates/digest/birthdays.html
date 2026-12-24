@@ -1,0 +1,44 @@
+{% if birthdays or birthday_error %}
+    <section class="mb-5" aria-labelledby="birthday-heading">
+        <h2 class="portal-section-title" id="birthday-heading">Поздравления с днём рождения</h2>
+
+        {% if birthday_error %}
+            <div class="alert alert-warning" role="alert">{{ birthday_error }}</div>
+        {% else %}
+            <div class="d-flex flex-column gap-4">
+                {% for card in birthdays %}
+                    <article class="portal-card birthday-card">
+                        <header class="birthday-header">
+                            {% if card.banner_image %}
+                                <img class="birthday-banner"
+                                     src="{% url 'birthday_image' card.id card.banner_image.position %}"
+                                     alt="{{ card.banner_image.alt }}" loading="lazy">
+                            {% endif %}
+                            <time datetime="{{ card.date|date:'Y-m-d' }}">{{ card.date|date:"j E Y" }} г.</time>
+                            <h3>{{ card.name }}</h3>
+                            <p class="birthday-position">{{ card.position }}</p>
+                        </header>
+                        <div class="birthday-body{% if card.left_image and card.right_image %} birthday-body--illustrated{% endif %}">
+                            {% if card.left_image %}
+                                <img class="birthday-image"
+                                     src="{% url 'birthday_image' card.id card.left_image.position %}"
+                                     alt="{{ card.left_image.alt }}" loading="lazy">
+                            {% endif %}
+                            <div class="birthday-text">
+                                {% for paragraph in card.paragraphs %}
+                                    <p>{{ paragraph }}</p>
+                                {% endfor %}
+                                <p class="birthday-signature">{{ card.signature|linebreaksbr }}</p>
+                            </div>
+                            {% if card.right_image %}
+                                <img class="birthday-image"
+                                     src="{% url 'birthday_image' card.id card.right_image.position %}"
+                                     alt="{{ card.right_image.alt }}" loading="lazy">
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+{% endif %}
